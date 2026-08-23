@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>EDsoluciones · Asistente Inteligente de Inventario</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --navy-deep: #0f172a;
+    --navy-deep2: #0d1527;
+    --cyan: #38bdf8;
+    --cyan2: #06b6d4;
+    --white: #f8fafc;
+    --slate: #1e293b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background: var(--navy-deep);
+    color: var(--white);
+    min-height: 100vh;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+  @keyframes pulseRing {
+    0% { transform: scale(0.9); opacity: 0.55; }
+    100% { transform: scale(1.9); opacity: 0; }
+  }
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ---------- Gate ---------- */
+  #gateWrap {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 30% 20%, var(--slate) 0%, var(--navy-deep2) 55%, var(--navy-deep) 100%);
+    padding: 24px;
+  }
+  #gateWrap.hidden { display: none; }
+  .gateCard {
+    width: 100%; max-width: 440px; background: rgba(15,23,42,0.6);
+    border: 1px solid rgba(56,189,248,0.25); border-radius: 20px; padding: 32px 28px;
+    backdrop-filter: blur(6px);
+  }
+  .gateLogoRow { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+  .gateBrand { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: 0.5px; }
+  .gateBrandSub { font-size: 12px; color: #7dd3fc; letter-spacing: 0.4px; }
+  .gateTitle { font-family: 'Manrope', sans-serif; font-size: 24px; font-weight: 700; margin: 0 0 8px; }
+  .gateDesc { font-size: 14px; color: #94a3b8; line-height: 1.6; margin: 0 0 24px; }
+  .gateLabel { font-size: 12px; font-weight: 600; color: #7dd3fc; letter-spacing: 0.5px; text-transform: uppercase; }
+  #clientInput {
+    width: 100%; margin-top: 8px; margin-bottom: 10px; padding: 14px 16px; border-radius: 12px;
+    border: 1px solid rgba(148,163,184,0.35); background: rgba(248,250,252,0.06); color: var(--white);
+    font-size: 16px; outline: none; font-family: inherit;
+  }
+  #clientInput:focus { border-color: var(--cyan); }
+  .gateErrorRow { display: none; align-items: center; gap: 6px; color: #fca5a5; font-size: 13px; margin-bottom: 10px; }
+  .gateErrorRow.show { display: flex; }
+  #gateButton {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 14px 16px; border-radius: 12px; border: none; cursor: pointer;
+    background: linear-gradient(135deg, var(--cyan), var(--cyan2)); color: var(--navy-deep2);
+    font-weight: 700; font-size: 15px; margin-top: 6px; font-family: inherit;
+  }
+  .gateFooterNote { margin-top: 18px; font-size: 12px; color: #64748b; text-align: center; }
+
+  /* ---------- App shell ---------- */
+  #appWrap { display: none; }
+  #appWrap.show { display: block; }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: linear-gradient(135deg, var(--navy-deep2), var(--navy-deep));
+    border-bottom: 1px solid rgba(56,189,248,0.18);
+  }
+  .headerInner {
+    max-width: 1120px; margin: 0 auto; padding: 12px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .headerLeft { display: flex; align-items: center; gap: 12px; }
+  .headerTitle { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 16px; letter-spacing: 0.3px; }
+  .headerSub { font-size: 12px; color: #7dd3fc; }
+  .headerRight { display: flex; align-items: center; gap: 10px; }
+  .clientBadge {
+    display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.3);
+    font-size: 12px; font-weight: 600; color: #7dd3fc; max-width: 180px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .headerGhostBtn {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px;
+    border: 1px solid rgba(148,163,184,0.3); background: transparent; color: #cbd5e1;
+    font-size: 13px; cursor: pointer; font-family: inherit;
+  }
+  main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 60px; }
+
+  .warnBanner {
+    display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px;
+    background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.35); color: #fcd34d;
+    font-size: 13.5px; margin-bottom: 18px; line-height: 1.5;
+  }
+
+  /* ---------- Voice hero ---------- */
+  .voicePanel {
+    background: var(--slate); border-radius: 20px; padding: 24px;
+    border: 1px solid rgba(56,189,248,0.15); margin-bottom: 20px; position: relative; overflow: hidden;
+  }
+  .voicePanelInner { display: flex; gap: 28px; flex-wrap: wrap; align-items: center; }
+  .micColumn { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 180px; flex-shrink: 0; }
+  #micButton {
+    position: relative; width: 92px; height: 92px; border-radius: 50%; border: none; cursor: pointer;
+    background: linear-gradient(135deg, var(--cyan), var(--cyan2)); color: var(--navy-deep2);
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(6,182,212,0.35);
+  }
+  #micButton.active { background: linear-gradient(135deg, #f87171, #ef4444); color: var(--white); box-shadow: 0 8px 24px rgba(239,68,68,0.4); }
+  #micButton:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+  .pulseRing {
+    position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--white);
+    animation: pulseRing 1.8s ease-out infinite; pointer-events: none;
+  }
+  #micLabel { font-size: 13px; color: #cbd5e1; text-align: center; min-height: 32px; }
+  #waveRow { display: flex; align-items: flex-end; gap: 3px; height: 44px; }
+  .waveBar { width: 4px; background: var(--cyan); border-radius: 2px; transition: height 90ms ease-out, opacity 200ms ease; height: 4px; opacity: 0.35; }
+
+  .transcriptColumn { flex: 1; min-width: 260px; }
+  .transcriptLabel {
+    display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #7dd3fc;
+    text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px;
+  }
+  #transcriptBox {
+    min-height: 64px; padding: 14px 16px; border-radius: 14px; background: rgba(15,23,42,0.55);
+    border: 1px solid rgba(148,163,184,0.2); font-size: 15.5px; line-height: 1.5; color: var(--white);
+  }
+  #micErrorRow { display: none; align-items: center; gap: 6px; color: #fca5a5; font-size: 12.5px; margin-top: 8px; }
+  #micErrorRow.show { display: flex; }
+  .examplesRow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .exampleChip { font-size: 12px; padding: 6px 10px; border-radius: 999px; background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.22); color: #93c5fd; }
+
+  #confirmBanner {
+    display: none; margin-top: 18px; align-items: flex-start; gap: 10px; padding: 12px 16px; border-radius: 14px;
+    background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.35); animation: fadeSlideIn 220ms ease;
+  }
+  #confirmBanner.show { display: flex; }
+  .confirmBannerCheck {
+    width: 24px; height: 24px; border-radius: 50%; background: #22c55e; color: var(--navy-deep2);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  #confirmBannerText { font-size: 14.5px; font-weight: 700; color: #bbf7d0; }
+  #confirmBannerSub { font-size: 12.5px; color: #86efac; margin-top: 2px; }
+
+  /* ---------- KPIs ---------- */
+  .kpiRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .kpiCard {
+    display: flex; align-items: center; gap: 12px; background: var(--slate);
+    border: 1px solid rgba(148,163,184,0.15); border-radius: 14px; padding: 14px 16px;
+  }
+  .kpiValue { font-size: 18px; font-weight: 800; font-family: 'Manrope', sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+  .kpiLabel { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+
+  /* ---------- Tabla ---------- */
+  .tableSection { background: var(--slate); border-radius: 20px; border: 1px solid rgba(148,163,184,0.15); overflow: hidden; }
+  .tableHeaderRow {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    padding: 18px 20px; border-bottom: 1px solid rgba(148,163,184,0.15);
+  }
+  .sectionTitle { font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 700; margin: 0; }
+  .tableHeaderActions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .secondaryBtn {
+    display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 10px;
+    border: 1px solid rgba(148,163,184,0.3); background: transparent; color: #cbd5e1;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .primaryBtn {
+    display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 10px; border: none;
+    background: linear-gradient(135deg, var(--cyan), var(--cyan2)); color: var(--navy-deep2);
+    font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .primaryBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .tableScroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 900px; }
+  th {
+    text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.5px; color: #7dd3fc;
+    padding: 12px 16px; font-weight: 700; border-bottom: 1px solid rgba(148,163,184,0.15); white-space: nowrap;
+  }
+  td { padding: 12px 16px; font-size: 13.5px; color: #e2e8f0; vertical-align: middle; border-bottom: 1px solid rgba(148,163,184,0.08); }
+  .emptyCell { padding: 32px 16px; text-align: center; color: #64748b; font-size: 13.5px; }
+  .cellInput {
+    width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(56,189,248,0.4);
+    background: rgba(15,23,42,0.6); color: var(--white); font-size: 13.5px; outline: none; font-family: inherit;
+  }
+  .actionsRow { display: flex; gap: 6px; justify-content: flex-end; }
+  .iconBtn {
+    width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; border: 1px solid rgba(148,163,184,0.3); background: transparent; color: #cbd5e1;
+  }
+  .iconBtn.ok { border: none; background: #22c55e; color: var(--navy-deep2); }
+  .iconBtn.danger { border: 1px solid rgba(239,68,68,0.4); background: rgba(239,68,68,0.1); color: #f87171; }
+
+  footer.appFooter { text-align: center; color: #475569; font-size: 12px; margin-top: 24px; }
+
+  @media (max-width: 640px) {
+    .hideOnMobile { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     PANTALLA: SELECCIÓN DE CLIENTE
+     ============================================================ -->
+<div id="gateWrap">
+  <div class="gateCard">
+    <div class="gateLogoRow">
+      <div id="gateLogo"></div>
+      <div>
+        <div class="gateBrand">EDsoluciones</div>
+        <div class="gateBrandSub">Asistente Inteligente de Inventario</div>
+      </div>
+    </div>
+    <h1 class="gateTitle">Identificá el cliente</h1>
+    <p class="gateDesc">Cada sesión aísla su inventario por empresa. Ingresá el ID de empresa o cliente para comenzar a registrar por voz.</p>
+    <label class="gateLabel" for="clientInput">ID de empresa / cliente</label>
+    <input id="clientInput" type="text" placeholder="Ej: HOTEL-CATAMARCA-01" autocomplete="off" />
+    <div class="gateErrorRow" id="gateErrorRow">
+      <span id="gateErrorIcon"></span>
+      <span id="gateErrorText"></span>
+    </div>
+    <button type="button" id="gateButton"><span id="gateButtonIcon"></span>Ingresar al depósito</button>
+    <div class="gateFooterNote">Los datos se mantienen aislados por cliente durante la sesión activa.</div>
+  </div>
+</div>
+
+<!-- ============================================================
+     PANTALLA: APLICACIÓN PRINCIPAL
+     ============================================================ -->
+<div id="appWrap">
+  <header>
+    <div class="headerInner">
+      <div class="headerLeft">
+        <div id="headerLogo"></div>
+        <div>
+          <div class="headerTitle">EDsoluciones</div>
+          <div class="headerSub">Asistente Inteligente de Inventario</div>
+        </div>
+      </div>
+      <div class="headerRight">
+        <div class="clientBadge"><span id="clientBadgeIcon"></span><span id="clientBadgeText"></span></div>
+        <button type="button" class="headerGhostBtn" id="changeClientBtn"><span id="changeClientIcon"></span><span class="hideOnMobile">Cambiar cliente</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="warnBanner" id="warnBanner" style="display:none;">
+      <span id="warnIcon"></span>
+      <span>Este navegador no soporta reconocimiento de voz nativo. Usá Chrome o Edge en escritorio o Android para dictado, o cargá los ítems de forma manual.</span>
+    </div>
+
+    <!-- HERO: CAPTURA POR VOZ -->
+    <section class="voicePanel">
+      <div class="voicePanelInner">
+        <div class="micColumn">
+          <button type="button" id="micButton">
+            <span class="pulseRing" id="pulseRing1" style="display:none;"></span>
+            <span class="pulseRing" id="pulseRing2" style="display:none; animation-delay:0.7s;"></span>
+            <span id="micIcon"></span>
+          </button>
+          <div id="micLabel">Tocá para dictar un registro</div>
+          <div id="waveRow"></div>
+        </div>
+
+        <div class="transcriptColumn">
+          <div class="transcriptLabel"><span id="volIcon"></span>Transcripción en vivo</div>
+          <div id="transcriptBox">El texto dictado aparecerá acá mientras hablás.</div>
+          <div id="micErrorRow"><span id="micErrorIcon"></span><span id="micErrorText"></span></div>
+          <div class="examplesRow">
+            <span class="exampleChip">"Registrá 12 cajas de aceite marca Cocinero en estante A"</span>
+            <span class="exampleChip">"Agregá 5 remeras talle M marca Topper en depósito 2"</span>
+            <span class="exampleChip">"Sumá 20 botellas de agua en depósito 2, nota: vence en marzo"</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="confirmBanner">
+        <div class="confirmBannerCheck" id="confirmCheckIcon"></div>
+        <div>
+          <div id="confirmBannerText"></div>
+          <div id="confirmBannerSub"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPIs -->
+    <section class="kpiRow">
+      <div class="kpiCard">
+        <span id="kpiIcon1"></span>
+        <div><div class="kpiValue" id="kpiCount">0</div><div class="kpiLabel">Registros cargados</div></div>
+      </div>
+      <div class="kpiCard">
+        <span id="kpiIcon2"></span>
+        <div><div class="kpiValue" id="kpiTotal">0</div><div class="kpiLabel">Unidades totales</div></div>
+      </div>
+      <div class="kpiCard">
+        <span id="kpiIcon3"></span>
+        <div><div class="kpiValue" id="kpiClient" title=""></div><div class="kpiLabel">Cliente activo</div></div>
+      </div>
+    </section>
+
+    <!-- GRILLA DE CONTROL -->
+    <section class="tableSection">
+      <div class="tableHeaderRow">
+        <h2 class="sectionTitle">Grilla de control de inventario</h2>
+        <div class="tableHeaderActions">
+          <button type="button" class="secondaryBtn" id="addManualBtn"><span id="addIcon"></span>Agregar manual</button>
+          <button type="button" class="primaryBtn" id="exportBtn"><span id="downloadIcon"></span>Exportar a Excel</button>
+        </div>
+      </div>
+      <div class="tableScroll">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Cantidad</th>
+              <th>UM / Talle</th>
+              <th>Producto</th>
+              <th>Marca</th>
+              <th>Ubicación</th>
+              <th>Observaciones</th>
+              <th>Fecha / Hora</th>
+              <th style="text-align:right;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="appFooter">EDsoluciones · Consultoría administrativa express · Módulo de inventario por voz</footer>
+  </main>
+</div>
+
+<script>
+/* ============================================================
+   ICONOS SVG MÍNIMOS (sin dependencias externas)
+   ============================================================ */
+function svgIcon(paths, size) {
+  size = size || 18;
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
+}
+const ICONS = {
+  mic: svgIcon('<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>', 32),
+  stop: svgIcon('<rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor"/>', 28),
+  building: svgIcon('<rect x="4" y="2" width="16" height="20" rx="1"/><line x1="9" y1="6" x2="9" y2="6"/><line x1="15" y1="6" x2="15" y2="6"/><line x1="9" y1="10" x2="9" y2="10"/><line x1="15" y1="10" x2="15" y2="10"/><line x1="9" y1="14" x2="9" y2="14"/><line x1="15" y1="14" x2="15" y2="14"/><line x1="10" y1="22" x2="10" y2="18" /><line x1="14" y1="22" x2="14" y2="18" />', 16),
+  logout: svgIcon('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>', 16),
+  alert: svgIcon('<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12" y2="17"/>', 16),
+  volume: svgIcon('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>', 14),
+  check: svgIcon('<polyline points="20 6 9 17 4 12"/>', 16),
+  package: svgIcon('<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>', 18),
+  boxes: svgIcon('<path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-4l-4.5-2.5-4.53 2.42z"/><path d="M15.5 8.5 12 6.5 8.5 8.5"/><path d="M21.03 12.92A2 2 0 0 1 22 14.63v3.24a2 2 0 0 1-.97 1.71l-3 1.8a2 2 0 0 1-2.06 0L12 19v-4l4.5-2.5 4.53 2.42z"/><path d="M12 22V12"/><path d="m3.5 6.5 8.5 5 8.5-5"/><path d="M12 12 3.5 7 12 2l8.5 5-8.5 5z"/>', 18),
+  plus: svgIcon('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>', 16),
+  download: svgIcon('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>', 16),
+  pencil: svgIcon('<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>', 15),
+  trash: svgIcon('<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', 15),
+  x: svgIcon('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>', 15),
+};
+
+/* ============================================================
+   PALETA / LOGO
+   ============================================================ */
+function logoSvg(size) {
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 100 100">' +
+    '<defs><linearGradient id="edGrad' + size + '" x1="0%" y1="0%" x2="100%" y2="100%">' +
+    '<stop offset="0%" stop-color="#94a3b8"/><stop offset="55%" stop-color="#334155"/><stop offset="100%" stop-color="#38bdf8"/>' +
+    '</linearGradient></defs>' +
+    '<text x="50" y="72" text-anchor="middle" font-family="Georgia, \'Times New Roman\', serif" font-size="66" font-weight="500" fill="url(#edGrad' + size + ')" letter-spacing="-4">ED</text>' +
+    '<line x1="18" y1="80" x2="82" y2="80" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>' +
+    '</svg>';
+}
+
+document.getElementById('gateLogo').innerHTML = logoSvg(52);
+document.getElementById('headerLogo').innerHTML = logoSvg(36);
+document.getElementById('gateErrorIcon').innerHTML = ICONS.alert;
+document.getElementById('gateButtonIcon').innerHTML = ICONS.building;
+document.getElementById('clientBadgeIcon').innerHTML = ICONS.building;
+document.getElementById('changeClientIcon').innerHTML = ICONS.logout;
+document.getElementById('warnIcon').innerHTML = ICONS.alert;
+document.getElementById('micIcon').innerHTML = ICONS.mic;
+document.getElementById('volIcon').innerHTML = ICONS.volume;
+document.getElementById('micErrorIcon').innerHTML = ICONS.alert;
+document.getElementById('confirmCheckIcon').innerHTML = ICONS.check;
+document.getElementById('kpiIcon1').innerHTML = ICONS.package;
+document.getElementById('kpiIcon2').innerHTML = ICONS.boxes;
+document.getElementById('kpiIcon3').innerHTML = ICONS.building;
+document.getElementById('addIcon').innerHTML = ICONS.plus;
+document.getElementById('downloadIcon').innerHTML = ICONS.download;
+
+/* construir barras del ecualizador */
+const waveRow = document.getElementById('waveRow');
+const BAR_COUNT = 14;
+const waveBars = [];
+for (let i = 0; i < BAR_COUNT; i++) {
+  const bar = document.createElement('span');
+  bar.className = 'waveBar';
+  waveRow.appendChild(bar);
+  waveBars.push(bar);
+}
+
+/* ============================================================
+   ESTADO GLOBAL
+   ============================================================ */
+const state = {
+  clientId: '',
+  items: [],       // {id, cantidad, umTalle, producto, marca, ubicacion, observaciones, fecha}
+  editingId: null,
+};
+
+/* ============================================================
+   MOTOR DE PARSEO DE VOZ — Español rioplatense
+   ============================================================ */
+const VERBOS_DISPARADORES = [
+  'registrá','registra','registro','registrar',
+  'agregá','agrega','agrego','agregar',
+  'sumá','suma','sumo','sumar',
+  'anotá','anota','anoto','anotar',
+  'cargá','carga','cargo','cargar',
+  'ingresá','ingresa','ingreso','ingresar',
+  'añadí','añade','añadir',
+  'poné','pone','poner',
+  'metí','mete','meter',
+];
+
+const UNIDADES = {
+  cero:0, un:1, uno:1, una:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6, siete:7, ocho:8, nueve:9,
+  diez:10, once:11, doce:12, trece:13, catorce:14, quince:15, 'dieciséis':16, dieciseis:16,
+  diecisiete:17, dieciocho:18, diecinueve:19, veinte:20, veintiuno:21, 'veintiún':21,
+  'veintidós':22, veintidos:22, 'veintitrés':23, veintitres:23, veinticuatro:24, veinticinco:25,
+  'veintiséis':26, veintiseis:26, veintisiete:27, veintiocho:28, veintinueve:29,
+};
+const DECENAS = { treinta:30, cuarenta:40, cincuenta:50, sesenta:60, setenta:70, ochenta:80, noventa:90 };
+const CENTENAS = { cien:100, ciento:100, doscientos:200, trescientos:300, cuatrocientos:400, quinientos:500, seiscientos:600, setecientos:700, ochocientos:800, novecientos:900 };
+
+const UNIT_WORDS = [
+  'cajas','cajon','cajones','caja','paquetes','paquete','bolsas','bolsa','botellas','botella',
+  'unidades','unidad','latas','lata','bultos','bulto','kilos','kilogramos','kilo','kg','litros',
+  'litro','packs','pack','docenas','docena','pallets','pallet','sobres','sobre','frascos','frasco','rollos','rollo',
+];
+
+function capitalize(s) {
+  if (!s) return s;
+  const t = s.trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+function stripLeadingVerb(text) {
+  const trimmed = text.trim();
+  const lower = trimmed.toLowerCase();
+  for (const v of VERBOS_DISPARADORES) {
+    if (lower.startsWith(v + ' ')) return trimmed.slice(v.length).trim();
+  }
+  return trimmed;
+}
+
+function wordsToNumber(tokens) {
+  let i = 0, total = 0, consumed = 0, matched = false;
+  if (i < tokens.length && CENTENAS[tokens[i]] !== undefined) { total += CENTENAS[tokens[i]]; i++; consumed++; matched = true; }
+  if (i < tokens.length && DECENAS[tokens[i]] !== undefined) {
+    total += DECENAS[tokens[i]]; i++; consumed++; matched = true;
+    if (tokens[i] === 'y' && UNIDADES[tokens[i + 1]] !== undefined) { total += UNIDADES[tokens[i + 1]]; i += 2; consumed += 2; }
+  } else if (i < tokens.length && UNIDADES[tokens[i]] !== undefined) {
+    total += UNIDADES[tokens[i]]; i++; consumed++; matched = true;
+  }
+  if (!matched) return null;
+  return { value: total, consumed };
+}
+
+function extractQuantity(text) {
+  const trimmed = text.trim();
+  const digitMatch = trimmed.match(/^(\d+)\s*/);
+  if (digitMatch) return { value: parseInt(digitMatch[1], 10), rest: trimmed.slice(digitMatch[0].length) };
+  const tokens = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
+  const res = wordsToNumber(tokens);
+  if (res) {
+    const restTokens = trimmed.split(/\s+/).filter(Boolean).slice(res.consumed);
+    return { value: res.value, rest: restTokens.join(' ') };
+  }
+  return { value: null, rest: trimmed };
+}
+
+function parseVoiceCommand(rawText) {
+  const original = rawText.trim();
+  let text = stripLeadingVerb(original);
+
+  // 1. Observaciones (nota: / observación:)
+  let observaciones = '';
+  const notaMatch = text.match(/\b(?:nota|notas|observaci[oó]n|observaciones)\s*:?\s*(.+)$/i);
+  if (notaMatch) { observaciones = notaMatch[1].trim(); text = text.slice(0, notaMatch.index).trim(); }
+
+  // 2. Ubicación ("en ...")
+  let ubicacion = '';
+  const locMatch = text.match(/\ben\s+(.+)$/i);
+  if (locMatch) { ubicacion = locMatch[1].trim().replace(/[,.]$/, ''); text = text.slice(0, locMatch.index).trim(); }
+
+  // 3. Marca ("marca ...")
+  let marca = '';
+  const marcaMatch = text.match(/\bmarca\s+(.+)$/i);
+  if (marcaMatch) { marca = marcaMatch[1].trim().replace(/[,.]$/, ''); text = text.slice(0, marcaMatch.index).trim(); }
+
+  // 4. Talle ("talle ...")
+  let umTalle = '';
+  const talleMatch = text.match(/\btalle\s+([\wñáéíóú]+)/i);
+  if (talleMatch) {
+    umTalle = 'Talle ' + talleMatch[1].toUpperCase();
+    text = (text.slice(0, talleMatch.index) + ' ' + text.slice(talleMatch.index + talleMatch[0].length)).trim();
+  }
+
+  // 5. Cantidad
+  const { value: cantidad, rest } = extractQuantity(text);
+  let productoRaw = rest.trim().replace(/[,.]$/, '');
+
+  // 6. UM (si no hay talle) a partir de la palabra unidad + "de"
+  if (!umTalle) {
+    const tokens = productoRaw.split(/\s+/).filter(Boolean);
+    if (tokens.length >= 2) {
+      const first = tokens[0].toLowerCase().replace(/[,.]$/, '');
+      if (UNIT_WORDS.includes(first) && tokens[1].toLowerCase() === 'de') {
+        umTalle = capitalize(first);
+        productoRaw = tokens.slice(2).join(' ');
+      }
+    }
+  }
+  productoRaw = productoRaw.replace(/^de\s+/i, '').trim();
+
+  return {
+    cantidad: cantidad ?? 1,
+    umTalle: umTalle || '—',
+    producto: capitalize(productoRaw) || 'Producto sin especificar',
+    marca: marca ? capitalize(marca) : '—',
+    ubicacion: ubicacion ? capitalize(ubicacion) : 'Sin ubicación',
+    observaciones: observaciones ? capitalize(observaciones) : '',
+    raw: original,
+  };
+}
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'es-AR';
+    utter.rate = 1.05;
+    window.speechSynthesis.speak(utter);
+  } catch (e) { /* silencioso */ }
+}
+
+/* ============================================================
+   RECONOCIMIENTO DE VOZ — proceso al detectar pausa (onend)
+   ============================================================ */
+const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+const supported = !!SpeechRecognitionAPI;
+
+let recognition = null;
+let listening = false;
+let shouldListen = false;
+let finalBuffer = '';
+let restartTimeout = null;
+
+if (supported) {
+  recognition = new SpeechRecognitionAPI();
+  recognition.lang = 'es-AR';
+  recognition.continuous = false;      // una sesión = una frase entre pausas naturales
+  recognition.interimResults = true;
+
+  recognition.onresult = function (e) {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i];
+      if (res.isFinal) {
+        finalBuffer += (finalBuffer ? ' ' : '') + res[0].transcript;
+      } else {
+        interim += res[0].transcript;
+      }
+    }
+    if (interim) {
+      document.getElementById('transcriptBox').textContent = interim;
+    }
+  };
+
+  recognition.onerror = function (e) {
+    if (e.error === 'not-allowed' || e.error === 'permission-denied') {
+      showMicError('Permiso de micrófono denegado. Habilitalo en el navegador.');
+      shouldListen = false;
+      listening = false;
+      updateMicUI();
+    }
+    // otros errores (no-speech, aborted, network) se resuelven en onend con el reinicio automático
+  };
+
+  recognition.onend = function () {
+    // 1. Procesar el buffer acumulado — se dispara únicamente al detectar el fin del segmento (pausa natural)
+    const toProcess = finalBuffer.trim();
+    finalBuffer = '';
+    if (toProcess) {
+      processTranscript(toProcess);
+    }
+    document.getElementById('transcriptBox').textContent = listening || shouldListen
+      ? 'Decí, por ejemplo: "Registrá 12 cajas de aceite marca Cocinero en estante A"'
+      : 'El texto dictado aparecerá acá mientras hablás.';
+
+    // 2. Reinicio automático inmediato si el botón sigue en modo "Escuchando"
+    if (shouldListen) {
+      clearTimeout(restartTimeout);
+      restartTimeout = setTimeout(function () {
+        if (shouldListen) {
+          try { recognition.start(); } catch (err) { /* sesión ya activa */ }
+        }
+      }, 300);
+    } else {
+      listening = false;
+      updateMicUI();
+    }
+  };
+}
+
+function showMicError(msg) {
+  const row = document.getElementById('micErrorRow');
+  document.getElementById('micErrorText').textContent = msg;
+  row.classList.add('show');
+}
+function clearMicError() {
+  document.getElementById('micErrorRow').classList.remove('show');
+}
+
+function processTranscript(rawText) {
+  const parsed = parseVoiceCommand(rawText);
+  const newItem = {
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+    cantidad: parsed.cantidad,
+    umTalle: parsed.umTalle,
+    producto: parsed.producto,
+    marca: parsed.marca,
+    ubicacion: parsed.ubicacion,
+    observaciones: parsed.observaciones,
+    fecha: new Date().toLocaleString('es-AR'),
+  };
+  state.items.unshift(newItem);
+  renderTable();
+  renderKpis();
+
+  const msg = 'Registrado: ' + parsed.cantidad + ' ' + parsed.producto;
+  showConfirmBanner(msg, rawText);
+  speak(msg);
+}
+
+function showConfirmBanner(text, sub) {
+  const banner = document.getElementById('confirmBanner');
+  document.getElementById('confirmBannerText').textContent = text;
+  document.getElementById('confirmBannerSub').textContent = '“' + sub + '”';
+  banner.classList.add('show');
+  clearTimeout(showConfirmBanner._t);
+  showConfirmBanner._t = setTimeout(function () { banner.classList.remove('show'); }, 4500);
+}
+
+/* ---------- Medidor de audio (waveform real) ---------- */
+let audioCtx = null;
+let mediaStream = null;
+let rafId = null;
+
+function startAudioMeter() {
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+    mediaStream = stream;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AudioCtx();
+    const source = audioCtx.createMediaStreamSource(stream);
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 64;
+    source.connect(analyser);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    const step = Math.max(1, Math.floor(data.length / BAR_COUNT));
+    function loop() {
+      analyser.getByteFrequencyData(data);
+      for (let i = 0; i < BAR_COUNT; i++) {
+        const v = data[i * step] || 0;
+        const h = Math.max(4, Math.min(42, (v / 255) * 42));
+        waveBars[i].style.height = h + 'px';
+        waveBars[i].style.opacity = 1;
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+    loop();
+  }).catch(function () {
+    showMicError('No se pudo acceder al micrófono para visualizar el audio.');
+  });
+}
+
+function stopAudioMeter() {
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = null;
+  if (mediaStream) { mediaStream.getTracks().forEach(function (t) { t.stop(); }); mediaStream = null; }
+  if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
+  waveBars.forEach(function (b) { b.style.height = '4px'; b.style.opacity = 0.35; });
+}
+
+/* ---------- Toggle grabar / pausar ---------- */
+function updateMicUI() {
+  const btn = document.getElementById('micButton');
+  const label = document.getElementById('micLabel');
+  const ring1 = document.getElementById('pulseRing1');
+  const ring2 = document.getElementById('pulseRing2');
+  if (listening) {
+    btn.classList.add('active');
+    document.getElementById('micIcon').innerHTML = ICONS.stop;
+    label.textContent = 'Escuchando… tocá para pausar';
+    ring1.style.display = 'block';
+    ring2.style.display = 'block';
+  } else {
+    btn.classList.remove('active');
+    document.getElementById('micIcon').innerHTML = ICONS.mic;
+    label.textContent = 'Tocá para dictar un registro';
+    ring1.style.display = 'none';
+    ring2.style.display = 'none';
+  }
+}
+
+function toggleListening() {
+  if (!supported) return;
+  clearMicError();
+  if (listening) {
+    shouldListen = false;
+    clearTimeout(restartTimeout);
+    try { recognition.stop(); } catch (e) {}
+    stopAudioMeter();
+    listening = false;
+    updateMicUI();
+  } else {
+    shouldListen = true;
+    finalBuffer = '';
+    try { recognition.start(); } catch (e) {}
+    startAudioMeter();
+    listening = true;
+    updateMicUI();
+  }
+}
+
+document.getElementById('micButton').addEventListener('click', toggleListening);
+if (!supported) {
+  document.getElementById('micButton').disabled = true;
+  document.getElementById('warnBanner').style.display = 'flex';
+}
+
+/* ============================================================
+   GRILLA — render, edición, alta manual, eliminación
+   ============================================================ */
+function renderKpis() {
+  document.getElementById('kpiCount').textContent = state.items.length;
+  const total = state.items.reduce(function (acc, it) { return acc + (Number(it.cantidad) || 0); }, 0);
+  document.getElementById('kpiTotal').textContent = total;
+  document.getElementById('kpiClient').textContent = state.clientId;
+  document.getElementById('kpiClient').title = state.clientId;
+}
+
+function cellField(value, id, field, isEditing, isNumber) {
+  if (!isEditing) return '<td>' + (value === '' ? '—' : escapeHtml(String(value))) + '</td>';
+  return '<td><input class="cellInput" data-field="' + field + '" type="' + (isNumber ? 'number' : 'text') +
+    '" value="' + escapeHtml(String(value)) + '" style="' + (isNumber ? 'width:70px;' : '') + '" /></td>';
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function renderTable() {
+  const tbody = document.getElementById('tableBody');
+  if (state.items.length === 0) {
+    tbody.innerHTML = '<tr><td class="emptyCell" colspan="9">Todavía no hay registros. Usá el micrófono o "Agregar manual" para comenzar a cargar inventario.</td></tr>';
+    return;
+  }
+  let html = '';
+  state.items.forEach(function (it, idx) {
+    const isEditing = state.editingId === it.id;
+    html += '<tr data-id="' + it.id + '">';
+    html += '<td>' + (state.items.length - idx) + '</td>';
+    html += cellField(it.cantidad, it.id, 'cantidad', isEditing, true);
+    html += cellField(it.umTalle, it.id, 'umTalle', isEditing, false);
+    html += cellField(it.producto, it.id, 'producto', isEditing, false);
+    html += cellField(it.marca, it.id, 'marca', isEditing, false);
+    html += cellField(it.ubicacion, it.id, 'ubicacion', isEditing, false);
+    html += cellField(it.observaciones, it.id, 'observaciones', isEditing, false);
+    html += '<td style="color:#94a3b8; font-size:13px; white-space:nowrap;">' + escapeHtml(it.fecha) + '</td>';
+    if (isEditing) {
+      html += '<td style="text-align:right;"><div class="actionsRow">' +
+        '<button class="iconBtn ok" data-action="save" data-id="' + it.id + '" aria-label="Guardar">' + ICONS.check + '</button>' +
+        '<button class="iconBtn" data-action="cancel" data-id="' + it.id + '" aria-label="Cancelar">' + ICONS.x + '</button>' +
+        '</div></td>';
+    } else {
+      html += '<td style="text-align:right;"><div class="actionsRow">' +
+        '<button class="iconBtn" data-action="edit" data-id="' + it.id + '" aria-label="Editar">' + ICONS.pencil + '</button>' +
+        '<button class="iconBtn danger" data-action="delete" data-id="' + it.id + '" aria-label="Eliminar">' + ICONS.trash + '</button>' +
+        '</div></td>';
+    }
+    html += '</tr>';
+  });
+  tbody.innerHTML = html;
+}
+
+document.getElementById('tableBody').addEventListener('click', function (e) {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const id = btn.getAttribute('data-id');
+  const action = btn.getAttribute('data-action');
+  if (action === 'edit') {
+    state.editingId = id;
+    renderTable();
+  } else if (action === 'cancel') {
+    state.editingId = null;
+    renderTable();
+  } else if (action === 'delete') {
+    state.items = state.items.filter(function (it) { return it.id !== id; });
+    if (state.editingId === id) state.editingId = null;
+    renderTable();
+    renderKpis();
+  } else if (action === 'save') {
+    const row = tableRowFor(id);
+    const item = state.items.find(function (it) { return it.id === id; });
+    if (item && row) {
+      row.querySelectorAll('.cellInput').forEach(function (input) {
+        const field = input.getAttribute('data-field');
+        item[field] = field === 'cantidad' ? (Number(input.value) || 0) : input.value;
+      });
+    }
+    state.editingId = null;
+    renderTable();
+    renderKpis();
+  }
+});
+
+function tableRowFor(id) {
+  return document.querySelector('#tableBody tr[data-id="' + id + '"]');
+}
+
+function addManualRow() {
+  const newItem = {
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+    cantidad: 1,
+    umTalle: '—',
+    producto: 'Nuevo producto',
+    marca: '—',
+    ubicacion: 'Sin ubicación',
+    observaciones: '',
+    fecha: new Date().toLocaleString('es-AR'),
+  };
+  state.items.unshift(newItem);
+  state.editingId = newItem.id;
+  renderTable();
+  renderKpis();
+}
+document.getElementById('addManualBtn').addEventListener('click', addManualRow);
+
+/* ============================================================
+   EXPORTACIÓN A EXCEL (SheetJS)
+   ============================================================ */
+function exportToExcel() {
+  if (state.items.length === 0) return;
+  const rows = state.items.map(function (it, idx) {
+    return {
+      'ID': state.items.length - idx,
+      'Cantidad': it.cantidad,
+      'UM / Talle': it.umTalle,
+      'Producto': it.producto,
+      'Marca': it.marca,
+      'Ubicación': it.ubicacion,
+      'Observaciones': it.observaciones || '',
+      'Fecha/Hora': it.fecha,
+    };
+  });
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = [{ wch: 6 }, { wch: 10 }, { wch: 12 }, { wch: 28 }, { wch: 18 }, { wch: 20 }, { wch: 32 }, { wch: 20 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Inventario');
+  const safeClient = (state.clientId || 'Cliente').replace(/[^a-z0-9]+/gi, '_');
+  const filename = 'Inventario_' + safeClient + '_' + new Date().toISOString().slice(0, 10) + '.xlsx';
+  XLSX.writeFile(wb, filename);
+}
+document.getElementById('exportBtn').addEventListener('click', exportToExcel);
+
+/* ============================================================
+   COMPUERTA DE CLIENTE
+   ============================================================ */
+function confirmClient() {
+  const v = document.getElementById('clientInput').value.trim();
+  if (!v) {
+    document.getElementById('gateErrorText').textContent = 'Ingresá un ID de empresa o cliente para continuar.';
+    document.getElementById('gateErrorRow').classList.add('show');
+    return;
+  }
+  state.clientId = v;
+  document.getElementById('clientBadgeText').textContent = v;
+  document.getElementById('gateWrap').classList.add('hidden');
+  document.getElementById('appWrap').classList.add('show');
+  renderTable();
+  renderKpis();
+}
+document.getElementById('gateButton').addEventListener('click', confirmClient);
+document.getElementById('clientInput').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') confirmClient();
+});
+document.getElementById('clientInput').addEventListener('input', function () {
+  document.getElementById('gateErrorRow').classList.remove('show');
+});
+
+function changeClient() {
+  shouldListen = false;
+  clearTimeout(restartTimeout);
+  if (recognition) { try { recognition.stop(); } catch (e) {} }
+  stopAudioMeter();
+  listening = false;
+  updateMicUI();
+  state.items = [];
+  state.editingId = null;
+  document.getElementById('appWrap').classList.remove('show');
+  document.getElementById('gateWrap').classList.remove('hidden');
+  document.getElementById('clientInput').value = '';
+}
+document.getElementById('changeClientBtn').addEventListener('click', changeClient);
+
+/* Estado inicial de la grilla */
+renderTable();
+</script>
+</body>
+</html>
