@@ -23,7 +23,7 @@
     min-height: 100vh;
   }
   @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
-
+ 
   @keyframes pulseRing {
     0% { transform: scale(0.9); opacity: 0.55; }
     100% { transform: scale(1.9); opacity: 0; }
@@ -32,8 +32,11 @@
     from { opacity: 0; transform: translateY(-6px); }
     to { opacity: 1; transform: translateY(0); }
   }
-
-  /* ---------- Gate ---------- */
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+ 
+  /* ---------- Login / Licencia ---------- */
   #gateWrap {
     position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
     background: radial-gradient(circle at 30% 20%, var(--slate) 0%, var(--navy-deep2) 55%, var(--navy-deep) 100%);
@@ -51,22 +54,35 @@
   .gateTitle { font-family: 'Manrope', sans-serif; font-size: 24px; font-weight: 700; margin: 0 0 8px; }
   .gateDesc { font-size: 14px; color: #94a3b8; line-height: 1.6; margin: 0 0 24px; }
   .gateLabel { font-size: 12px; font-weight: 600; color: #7dd3fc; letter-spacing: 0.5px; text-transform: uppercase; }
-  #clientInput {
+  #licenseInput {
     width: 100%; margin-top: 8px; margin-bottom: 10px; padding: 14px 16px; border-radius: 12px;
     border: 1px solid rgba(148,163,184,0.35); background: rgba(248,250,252,0.06); color: var(--white);
-    font-size: 16px; outline: none; font-family: inherit;
+    font-size: 16px; outline: none; font-family: inherit; letter-spacing: 1px;
   }
-  #clientInput:focus { border-color: var(--cyan); }
-  .gateErrorRow { display: none; align-items: center; gap: 6px; color: #fca5a5; font-size: 13px; margin-bottom: 10px; }
-  .gateErrorRow.show { display: flex; }
+  #licenseInput:focus { border-color: var(--cyan); }
+  #licenseInput:disabled { opacity: 0.5; }
+  .gateErrorBox {
+    display: none; align-items: flex-start; gap: 10px; padding: 14px 16px; border-radius: 12px;
+    background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.35); margin-bottom: 14px;
+    animation: fadeSlideIn 200ms ease;
+  }
+  .gateErrorBox.show { display: flex; }
+  #gateErrorText { font-size: 13.5px; color: #fca5a5; font-weight: 600; line-height: 1.5; }
+  #gateContactText { font-size: 12px; color: #fda4af; margin-top: 6px; line-height: 1.5; }
   #gateButton {
     width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
     padding: 14px 16px; border-radius: 12px; border: none; cursor: pointer;
     background: linear-gradient(135deg, var(--cyan), var(--cyan2)); color: var(--navy-deep2);
     font-weight: 700; font-size: 15px; margin-top: 6px; font-family: inherit;
   }
+  #gateButton:disabled { opacity: 0.6; cursor: not-allowed; }
+  .spinner {
+    width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(13,21,39,0.35);
+    border-top-color: var(--navy-deep2); animation: spin 0.7s linear infinite; display: none;
+  }
+  .spinner.show { display: inline-block; }
   .gateFooterNote { margin-top: 18px; font-size: 12px; color: #64748b; text-align: center; }
-
+ 
   /* ---------- App shell ---------- */
   #appWrap { display: none; }
   #appWrap.show { display: block; }
@@ -76,32 +92,31 @@
     border-bottom: 1px solid rgba(56,189,248,0.18);
   }
   .headerInner {
-    max-width: 1120px; margin: 0 auto; padding: 12px 20px;
+    max-width: 1120px; margin: 0 auto; padding: 12px 20px 0;
     display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   }
   .headerLeft { display: flex; align-items: center; gap: 12px; }
   .headerTitle { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 16px; letter-spacing: 0.3px; }
   .headerSub { font-size: 12px; color: #7dd3fc; }
   .headerRight { display: flex; align-items: center; gap: 10px; }
-  .clientBadge {
-    display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
-    background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.3);
-    font-size: 12px; font-weight: 600; color: #7dd3fc; max-width: 180px;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
   .headerGhostBtn {
     display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px;
     border: 1px solid rgba(148,163,184,0.3); background: transparent; color: #cbd5e1;
     font-size: 13px; cursor: pointer; font-family: inherit;
   }
+  .licenseStrip {
+    max-width: 1120px; margin: 0 auto; padding: 8px 20px 10px;
+    font-size: 11.5px; color: #94a3b8; display: flex; gap: 6px; flex-wrap: wrap;
+  }
+  .licenseStrip b { color: #7dd3fc; font-weight: 600; }
   main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 60px; }
-
+ 
   .warnBanner {
     display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px;
     background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.35); color: #fcd34d;
     font-size: 13.5px; margin-bottom: 18px; line-height: 1.5;
   }
-
+ 
   /* ---------- Voice hero ---------- */
   .voicePanel {
     background: var(--slate); border-radius: 20px; padding: 24px;
@@ -123,7 +138,7 @@
   #micLabel { font-size: 13px; color: #cbd5e1; text-align: center; min-height: 32px; }
   #waveRow { display: flex; align-items: flex-end; gap: 3px; height: 44px; }
   .waveBar { width: 4px; background: var(--cyan); border-radius: 2px; transition: height 90ms ease-out, opacity 200ms ease; height: 4px; opacity: 0.35; }
-
+ 
   .transcriptColumn { flex: 1; min-width: 260px; }
   .transcriptLabel {
     display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #7dd3fc;
@@ -137,7 +152,7 @@
   #micErrorRow.show { display: flex; }
   .examplesRow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .exampleChip { font-size: 12px; padding: 6px 10px; border-radius: 999px; background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.22); color: #93c5fd; }
-
+ 
   #confirmBanner {
     display: none; margin-top: 18px; align-items: flex-start; gap: 10px; padding: 12px 16px; border-radius: 14px;
     background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.35); animation: fadeSlideIn 220ms ease;
@@ -149,7 +164,7 @@
   }
   #confirmBannerText { font-size: 14.5px; font-weight: 700; color: #bbf7d0; }
   #confirmBannerSub { font-size: 12.5px; color: #86efac; margin-top: 2px; }
-
+ 
   /* ---------- KPIs ---------- */
   .kpiRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
   .kpiCard {
@@ -158,7 +173,7 @@
   }
   .kpiValue { font-size: 18px; font-weight: 800; font-family: 'Manrope', sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
   .kpiLabel { font-size: 12px; color: #94a3b8; margin-top: 2px; }
-
+ 
   /* ---------- Tabla ---------- */
   .tableSection { background: var(--slate); border-radius: 20px; border: 1px solid rgba(148,163,184,0.15); overflow: hidden; }
   .tableHeaderRow {
@@ -197,18 +212,18 @@
   }
   .iconBtn.ok { border: none; background: #22c55e; color: var(--navy-deep2); }
   .iconBtn.danger { border: 1px solid rgba(239,68,68,0.4); background: rgba(239,68,68,0.1); color: #f87171; }
-
+ 
   footer.appFooter { text-align: center; color: #475569; font-size: 12px; margin-top: 24px; }
-
+ 
   @media (max-width: 640px) {
     .hideOnMobile { display: none; }
   }
 </style>
 </head>
 <body>
-
+ 
 <!-- ============================================================
-     PANTALLA: SELECCIÓN DE CLIENTE
+     PANTALLA: LOGIN / AUTENTICACIÓN DE LICENCIA
      ============================================================ -->
 <div id="gateWrap">
   <div class="gateCard">
@@ -219,19 +234,29 @@
         <div class="gateBrandSub">Asistente Inteligente de Inventario</div>
       </div>
     </div>
-    <h1 class="gateTitle">Identificá el cliente</h1>
-    <p class="gateDesc">Cada sesión aísla su inventario por empresa. Ingresá el ID de empresa o cliente para comenzar a registrar por voz.</p>
-    <label class="gateLabel" for="clientInput">ID de empresa / cliente</label>
-    <input id="clientInput" type="text" placeholder="Ej: HOTEL-CATAMARCA-01" autocomplete="off" />
-    <div class="gateErrorRow" id="gateErrorRow">
+    <h1 class="gateTitle">Acceso al sistema</h1>
+    <p class="gateDesc">Ingresá tu clave de licencia EDsoluciones para habilitar el módulo de inventario por voz.</p>
+ 
+    <div class="gateErrorBox" id="gateErrorBox">
       <span id="gateErrorIcon"></span>
-      <span id="gateErrorText"></span>
+      <div>
+        <div id="gateErrorText"></div>
+        <div id="gateContactText">Contacto EDsoluciones: elisabet.deipenau.edsoluciones@gmail.com · WhatsApp +54 9 3834 016898</div>
+      </div>
     </div>
-    <button type="button" id="gateButton"><span id="gateButtonIcon"></span>Ingresar al depósito</button>
-    <div class="gateFooterNote">Los datos se mantienen aislados por cliente durante la sesión activa.</div>
+ 
+    <label class="gateLabel" for="licenseInput">Ingresar clave de licencia</label>
+    <input id="licenseInput" type="text" placeholder="Ej: EDS-XXXX-XXXX" autocomplete="off" autocapitalize="characters" />
+ 
+    <button type="button" id="gateButton">
+      <span id="gateButtonIcon"></span>
+      <span id="gateButtonText">Ingresar</span>
+      <span class="spinner" id="gateSpinner"></span>
+    </button>
+    <div class="gateFooterNote">La sesión queda guardada en este dispositivo hasta que cierres sesión.</div>
   </div>
 </div>
-
+ 
 <!-- ============================================================
      PANTALLA: APLICACIÓN PRINCIPAL
      ============================================================ -->
@@ -246,18 +271,18 @@
         </div>
       </div>
       <div class="headerRight">
-        <div class="clientBadge"><span id="clientBadgeIcon"></span><span id="clientBadgeText"></span></div>
-        <button type="button" class="headerGhostBtn" id="changeClientBtn"><span id="changeClientIcon"></span><span class="hideOnMobile">Cambiar cliente</span></button>
+        <button type="button" class="headerGhostBtn" id="logoutBtn"><span id="logoutIcon"></span><span class="hideOnMobile">Cerrar sesión</span></button>
       </div>
     </div>
+    <div class="licenseStrip" id="licenseStrip"></div>
   </header>
-
+ 
   <main>
     <div class="warnBanner" id="warnBanner" style="display:none;">
       <span id="warnIcon"></span>
       <span>Este navegador no soporta reconocimiento de voz nativo. Usá Chrome o Edge en escritorio o Android para dictado, o cargá los ítems de forma manual.</span>
     </div>
-
+ 
     <!-- HERO: CAPTURA POR VOZ -->
     <section class="voicePanel">
       <div class="voicePanelInner">
@@ -270,7 +295,7 @@
           <div id="micLabel">Tocá para dictar un registro</div>
           <div id="waveRow"></div>
         </div>
-
+ 
         <div class="transcriptColumn">
           <div class="transcriptLabel"><span id="volIcon"></span>Transcripción en vivo</div>
           <div id="transcriptBox">El texto dictado aparecerá acá mientras hablás.</div>
@@ -282,7 +307,7 @@
           </div>
         </div>
       </div>
-
+ 
       <div id="confirmBanner">
         <div class="confirmBannerCheck" id="confirmCheckIcon"></div>
         <div>
@@ -291,7 +316,7 @@
         </div>
       </div>
     </section>
-
+ 
     <!-- KPIs -->
     <section class="kpiRow">
       <div class="kpiCard">
@@ -307,7 +332,7 @@
         <div><div class="kpiValue" id="kpiClient" title=""></div><div class="kpiLabel">Cliente activo</div></div>
       </div>
     </section>
-
+ 
     <!-- GRILLA DE CONTROL -->
     <section class="tableSection">
       <div class="tableHeaderRow">
@@ -336,11 +361,11 @@
         </table>
       </div>
     </section>
-
+ 
     <footer class="appFooter">EDsoluciones · Consultoría administrativa express · Módulo de inventario por voz</footer>
   </main>
 </div>
-
+ 
 <script>
 /* ============================================================
    ICONOS SVG MÍNIMOS (sin dependencias externas)
@@ -354,7 +379,9 @@ const ICONS = {
   stop: svgIcon('<rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor"/>', 28),
   building: svgIcon('<rect x="4" y="2" width="16" height="20" rx="1"/><line x1="9" y1="6" x2="9" y2="6"/><line x1="15" y1="6" x2="15" y2="6"/><line x1="9" y1="10" x2="9" y2="10"/><line x1="15" y1="10" x2="15" y2="10"/><line x1="9" y1="14" x2="9" y2="14"/><line x1="15" y1="14" x2="15" y2="14"/><line x1="10" y1="22" x2="10" y2="18" /><line x1="14" y1="22" x2="14" y2="18" />', 16),
   logout: svgIcon('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>', 16),
+  lock: svgIcon('<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>', 16),
   alert: svgIcon('<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12" y2="17"/>', 16),
+  alertRed: svgIcon('<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12" y2="17"/>', 18),
   volume: svgIcon('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>', 14),
   check: svgIcon('<polyline points="20 6 9 17 4 12"/>', 16),
   package: svgIcon('<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>', 18),
@@ -365,7 +392,7 @@ const ICONS = {
   trash: svgIcon('<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', 15),
   x: svgIcon('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>', 15),
 };
-
+ 
 /* ============================================================
    PALETA / LOGO
    ============================================================ */
@@ -378,13 +405,12 @@ function logoSvg(size) {
     '<line x1="18" y1="80" x2="82" y2="80" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>' +
     '</svg>';
 }
-
+ 
 document.getElementById('gateLogo').innerHTML = logoSvg(52);
 document.getElementById('headerLogo').innerHTML = logoSvg(36);
-document.getElementById('gateErrorIcon').innerHTML = ICONS.alert;
-document.getElementById('gateButtonIcon').innerHTML = ICONS.building;
-document.getElementById('clientBadgeIcon').innerHTML = ICONS.building;
-document.getElementById('changeClientIcon').innerHTML = ICONS.logout;
+document.getElementById('gateErrorIcon').innerHTML = ICONS.alertRed;
+document.getElementById('gateButtonIcon').innerHTML = ICONS.lock;
+document.getElementById('logoutIcon').innerHTML = ICONS.logout;
 document.getElementById('warnIcon').innerHTML = ICONS.alert;
 document.getElementById('micIcon').innerHTML = ICONS.mic;
 document.getElementById('volIcon').innerHTML = ICONS.volume;
@@ -395,7 +421,7 @@ document.getElementById('kpiIcon2').innerHTML = ICONS.boxes;
 document.getElementById('kpiIcon3').innerHTML = ICONS.building;
 document.getElementById('addIcon').innerHTML = ICONS.plus;
 document.getElementById('downloadIcon').innerHTML = ICONS.download;
-
+ 
 /* construir barras del ecualizador */
 const waveRow = document.getElementById('waveRow');
 const BAR_COUNT = 14;
@@ -406,7 +432,7 @@ for (let i = 0; i < BAR_COUNT; i++) {
   waveRow.appendChild(bar);
   waveBars.push(bar);
 }
-
+ 
 /* ============================================================
    ESTADO GLOBAL
    ============================================================ */
@@ -415,7 +441,104 @@ const state = {
   items: [],       // {id, cantidad, umTalle, producto, marca, ubicacion, observaciones, fecha}
   editingId: null,
 };
-
+ 
+/* ============================================================
+   MÓDULO DE AUTENTICACIÓN DE LICENCIAS
+   ============================================================ */
+const LICENSE_ENDPOINT = 'https://script.google.com/macros/s/AKfycbw_jveVYJ9pAeTlHhLAQKoBV2WlTXtytAWPrQPIze0JVFDhFNAvHvbHHrEd8LzThgR8/exec';
+const SESSION_KEY = 'edsoluciones_license_session';
+ 
+function setLoginLoading(isLoading) {
+  document.getElementById('gateButton').disabled = isLoading;
+  document.getElementById('licenseInput').disabled = isLoading;
+  document.getElementById('gateSpinner').classList.toggle('show', isLoading);
+  document.getElementById('gateButtonText').textContent = isLoading ? 'Verificando licencia...' : 'Ingresar';
+}
+ 
+function showLoginError(msg) {
+  document.getElementById('gateErrorText').textContent = msg;
+  document.getElementById('gateErrorBox').classList.add('show');
+}
+function clearLoginError() {
+  document.getElementById('gateErrorBox').classList.remove('show');
+}
+ 
+async function verifyLicense(clave) {
+  clearLoginError();
+  setLoginLoading(true);
+  try {
+    const url = LICENSE_ENDPOINT + '?clave=' + encodeURIComponent(clave);
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('http_error');
+    const data = await resp.json();
+    if (data && data.valido) {
+      const session = {
+        clave: clave,
+        cliente: data.cliente || clave,
+        vencimiento: data.vencimiento || '',
+      };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      enterApp(session);
+    } else {
+      showLoginError((data && data.mensaje) || 'Clave de licencia inválida.');
+    }
+  } catch (e) {
+    showLoginError('No se pudo verificar la licencia. Revisá tu conexión a internet e intentá nuevamente.');
+  } finally {
+    setLoginLoading(false);
+  }
+}
+ 
+function enterApp(session) {
+  state.clientId = session.cliente || session.clave;
+  document.getElementById('licenseStrip').innerHTML =
+    '<span><b>Cliente:</b> ' + escapeHtml(session.cliente || '—') + '</span>' +
+    (session.vencimiento ? '<span>&nbsp;|&nbsp; <b>Licencia activa hasta:</b> ' + escapeHtml(session.vencimiento) + '</span>' : '');
+  document.getElementById('gateWrap').classList.add('hidden');
+  document.getElementById('appWrap').classList.add('show');
+  renderTable();
+  renderKpis();
+}
+ 
+function logout() {
+  shouldListen = false;
+  clearTimeout(restartTimeout);
+  if (recognition) { try { recognition.stop(); } catch (e) {} }
+  stopAudioMeter();
+  listening = false;
+  updateMicUI();
+  localStorage.removeItem(SESSION_KEY);
+  state.items = [];
+  state.editingId = null;
+  state.clientId = '';
+  document.getElementById('appWrap').classList.remove('show');
+  document.getElementById('gateWrap').classList.remove('hidden');
+  document.getElementById('licenseInput').value = '';
+  clearLoginError();
+}
+document.getElementById('logoutBtn').addEventListener('click', logout);
+ 
+document.getElementById('gateButton').addEventListener('click', function () {
+  const clave = document.getElementById('licenseInput').value.trim();
+  if (!clave) { showLoginError('Ingresá tu clave de licencia para continuar.'); return; }
+  verifyLicense(clave);
+});
+document.getElementById('licenseInput').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') document.getElementById('gateButton').click();
+});
+document.getElementById('licenseInput').addEventListener('input', clearLoginError);
+ 
+/* Sesión persistida: si ya existe, se evita pedir la clave nuevamente */
+(function bootstrapSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (raw) {
+      const session = JSON.parse(raw);
+      if (session && session.clave) { enterApp(session); return; }
+    }
+  } catch (e) { /* sesión corrupta, se ignora y se pide login */ }
+})();
+ 
 /* ============================================================
    MOTOR DE PARSEO DE VOZ — Español rioplatense
    ============================================================ */
@@ -430,7 +553,7 @@ const VERBOS_DISPARADORES = [
   'poné','pone','poner',
   'metí','mete','meter',
 ];
-
+ 
 const UNIDADES = {
   cero:0, un:1, uno:1, una:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6, siete:7, ocho:8, nueve:9,
   diez:10, once:11, doce:12, trece:13, catorce:14, quince:15, 'dieciséis':16, dieciseis:16,
@@ -440,19 +563,19 @@ const UNIDADES = {
 };
 const DECENAS = { treinta:30, cuarenta:40, cincuenta:50, sesenta:60, setenta:70, ochenta:80, noventa:90 };
 const CENTENAS = { cien:100, ciento:100, doscientos:200, trescientos:300, cuatrocientos:400, quinientos:500, seiscientos:600, setecientos:700, ochocientos:800, novecientos:900 };
-
+ 
 const UNIT_WORDS = [
   'cajas','cajon','cajones','caja','paquetes','paquete','bolsas','bolsa','botellas','botella',
   'unidades','unidad','latas','lata','bultos','bulto','kilos','kilogramos','kilo','kg','litros',
   'litro','packs','pack','docenas','docena','pallets','pallet','sobres','sobre','frascos','frasco','rollos','rollo',
 ];
-
+ 
 function capitalize(s) {
   if (!s) return s;
   const t = s.trim();
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
-
+ 
 function stripLeadingVerb(text) {
   const trimmed = text.trim();
   const lower = trimmed.toLowerCase();
@@ -461,7 +584,7 @@ function stripLeadingVerb(text) {
   }
   return trimmed;
 }
-
+ 
 function wordsToNumber(tokens) {
   let i = 0, total = 0, consumed = 0, matched = false;
   if (i < tokens.length && CENTENAS[tokens[i]] !== undefined) { total += CENTENAS[tokens[i]]; i++; consumed++; matched = true; }
@@ -474,7 +597,7 @@ function wordsToNumber(tokens) {
   if (!matched) return null;
   return { value: total, consumed };
 }
-
+ 
 function extractQuantity(text) {
   const trimmed = text.trim();
   const digitMatch = trimmed.match(/^(\d+)\s*/);
@@ -487,26 +610,26 @@ function extractQuantity(text) {
   }
   return { value: null, rest: trimmed };
 }
-
+ 
 function parseVoiceCommand(rawText) {
   const original = rawText.trim();
   let text = stripLeadingVerb(original);
-
+ 
   // 1. Observaciones (nota: / observación:)
   let observaciones = '';
   const notaMatch = text.match(/\b(?:nota|notas|observaci[oó]n|observaciones)\s*:?\s*(.+)$/i);
   if (notaMatch) { observaciones = notaMatch[1].trim(); text = text.slice(0, notaMatch.index).trim(); }
-
+ 
   // 2. Ubicación ("en ...")
   let ubicacion = '';
   const locMatch = text.match(/\ben\s+(.+)$/i);
   if (locMatch) { ubicacion = locMatch[1].trim().replace(/[,.]$/, ''); text = text.slice(0, locMatch.index).trim(); }
-
+ 
   // 3. Marca ("marca ...")
   let marca = '';
   const marcaMatch = text.match(/\bmarca\s+(.+)$/i);
   if (marcaMatch) { marca = marcaMatch[1].trim().replace(/[,.]$/, ''); text = text.slice(0, marcaMatch.index).trim(); }
-
+ 
   // 4. Talle ("talle ...")
   let umTalle = '';
   const talleMatch = text.match(/\btalle\s+([\wñáéíóú]+)/i);
@@ -514,11 +637,11 @@ function parseVoiceCommand(rawText) {
     umTalle = 'Talle ' + talleMatch[1].toUpperCase();
     text = (text.slice(0, talleMatch.index) + ' ' + text.slice(talleMatch.index + talleMatch[0].length)).trim();
   }
-
+ 
   // 5. Cantidad
   const { value: cantidad, rest } = extractQuantity(text);
   let productoRaw = rest.trim().replace(/[,.]$/, '');
-
+ 
   // 6. UM (si no hay talle) a partir de la palabra unidad + "de"
   if (!umTalle) {
     const tokens = productoRaw.split(/\s+/).filter(Boolean);
@@ -531,7 +654,7 @@ function parseVoiceCommand(rawText) {
     }
   }
   productoRaw = productoRaw.replace(/^de\s+/i, '').trim();
-
+ 
   return {
     cantidad: cantidad ?? 1,
     umTalle: umTalle || '—',
@@ -542,7 +665,7 @@ function parseVoiceCommand(rawText) {
     raw: original,
   };
 }
-
+ 
 function speak(text) {
   if (!('speechSynthesis' in window)) return;
   try {
@@ -553,25 +676,25 @@ function speak(text) {
     window.speechSynthesis.speak(utter);
   } catch (e) { /* silencioso */ }
 }
-
+ 
 /* ============================================================
    RECONOCIMIENTO DE VOZ — proceso al detectar pausa (onend)
    ============================================================ */
 const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
 const supported = !!SpeechRecognitionAPI;
-
+ 
 let recognition = null;
 let listening = false;
 let shouldListen = false;
 let finalBuffer = '';
 let restartTimeout = null;
-
+ 
 if (supported) {
   recognition = new SpeechRecognitionAPI();
   recognition.lang = 'es-AR';
   recognition.continuous = false;      // una sesión = una frase entre pausas naturales
   recognition.interimResults = true;
-
+ 
   recognition.onresult = function (e) {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -586,7 +709,7 @@ if (supported) {
       document.getElementById('transcriptBox').textContent = interim;
     }
   };
-
+ 
   recognition.onerror = function (e) {
     if (e.error === 'not-allowed' || e.error === 'permission-denied') {
       showMicError('Permiso de micrófono denegado. Habilitalo en el navegador.');
@@ -596,7 +719,7 @@ if (supported) {
     }
     // otros errores (no-speech, aborted, network) se resuelven en onend con el reinicio automático
   };
-
+ 
   recognition.onend = function () {
     // 1. Procesar el buffer acumulado — se dispara únicamente al detectar el fin del segmento (pausa natural)
     const toProcess = finalBuffer.trim();
@@ -607,7 +730,7 @@ if (supported) {
     document.getElementById('transcriptBox').textContent = listening || shouldListen
       ? 'Decí, por ejemplo: "Registrá 12 cajas de aceite marca Cocinero en estante A"'
       : 'El texto dictado aparecerá acá mientras hablás.';
-
+ 
     // 2. Reinicio automático inmediato si el botón sigue en modo "Escuchando"
     if (shouldListen) {
       clearTimeout(restartTimeout);
@@ -622,7 +745,7 @@ if (supported) {
     }
   };
 }
-
+ 
 function showMicError(msg) {
   const row = document.getElementById('micErrorRow');
   document.getElementById('micErrorText').textContent = msg;
@@ -631,7 +754,7 @@ function showMicError(msg) {
 function clearMicError() {
   document.getElementById('micErrorRow').classList.remove('show');
 }
-
+ 
 function processTranscript(rawText) {
   const parsed = parseVoiceCommand(rawText);
   const newItem = {
@@ -647,12 +770,12 @@ function processTranscript(rawText) {
   state.items.unshift(newItem);
   renderTable();
   renderKpis();
-
+ 
   const msg = 'Registrado: ' + parsed.cantidad + ' ' + parsed.producto;
   showConfirmBanner(msg, rawText);
   speak(msg);
 }
-
+ 
 function showConfirmBanner(text, sub) {
   const banner = document.getElementById('confirmBanner');
   document.getElementById('confirmBannerText').textContent = text;
@@ -661,12 +784,12 @@ function showConfirmBanner(text, sub) {
   clearTimeout(showConfirmBanner._t);
   showConfirmBanner._t = setTimeout(function () { banner.classList.remove('show'); }, 4500);
 }
-
+ 
 /* ---------- Medidor de audio (waveform real) ---------- */
 let audioCtx = null;
 let mediaStream = null;
 let rafId = null;
-
+ 
 function startAudioMeter() {
   navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
     mediaStream = stream;
@@ -693,7 +816,7 @@ function startAudioMeter() {
     showMicError('No se pudo acceder al micrófono para visualizar el audio.');
   });
 }
-
+ 
 function stopAudioMeter() {
   if (rafId) cancelAnimationFrame(rafId);
   rafId = null;
@@ -701,7 +824,7 @@ function stopAudioMeter() {
   if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
   waveBars.forEach(function (b) { b.style.height = '4px'; b.style.opacity = 0.35; });
 }
-
+ 
 /* ---------- Toggle grabar / pausar ---------- */
 function updateMicUI() {
   const btn = document.getElementById('micButton');
@@ -722,7 +845,7 @@ function updateMicUI() {
     ring2.style.display = 'none';
   }
 }
-
+ 
 function toggleListening() {
   if (!supported) return;
   clearMicError();
@@ -742,13 +865,13 @@ function toggleListening() {
     updateMicUI();
   }
 }
-
+ 
 document.getElementById('micButton').addEventListener('click', toggleListening);
 if (!supported) {
   document.getElementById('micButton').disabled = true;
   document.getElementById('warnBanner').style.display = 'flex';
 }
-
+ 
 /* ============================================================
    GRILLA — render, edición, alta manual, eliminación
    ============================================================ */
@@ -759,19 +882,19 @@ function renderKpis() {
   document.getElementById('kpiClient').textContent = state.clientId;
   document.getElementById('kpiClient').title = state.clientId;
 }
-
+ 
 function cellField(value, id, field, isEditing, isNumber) {
   if (!isEditing) return '<td>' + (value === '' ? '—' : escapeHtml(String(value))) + '</td>';
   return '<td><input class="cellInput" data-field="' + field + '" type="' + (isNumber ? 'number' : 'text') +
     '" value="' + escapeHtml(String(value)) + '" style="' + (isNumber ? 'width:70px;' : '') + '" /></td>';
 }
-
+ 
 function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str;
   return div.innerHTML;
 }
-
+ 
 function renderTable() {
   const tbody = document.getElementById('tableBody');
   if (state.items.length === 0) {
@@ -805,7 +928,7 @@ function renderTable() {
   });
   tbody.innerHTML = html;
 }
-
+ 
 document.getElementById('tableBody').addEventListener('click', function (e) {
   const btn = e.target.closest('button[data-action]');
   if (!btn) return;
@@ -836,11 +959,11 @@ document.getElementById('tableBody').addEventListener('click', function (e) {
     renderKpis();
   }
 });
-
+ 
 function tableRowFor(id) {
   return document.querySelector('#tableBody tr[data-id="' + id + '"]');
 }
-
+ 
 function addManualRow() {
   const newItem = {
     id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
@@ -858,7 +981,7 @@ function addManualRow() {
   renderKpis();
 }
 document.getElementById('addManualBtn').addEventListener('click', addManualRow);
-
+ 
 /* ============================================================
    EXPORTACIÓN A EXCEL (SheetJS)
    ============================================================ */
@@ -885,49 +1008,10 @@ function exportToExcel() {
   XLSX.writeFile(wb, filename);
 }
 document.getElementById('exportBtn').addEventListener('click', exportToExcel);
-
-/* ============================================================
-   COMPUERTA DE CLIENTE
-   ============================================================ */
-function confirmClient() {
-  const v = document.getElementById('clientInput').value.trim();
-  if (!v) {
-    document.getElementById('gateErrorText').textContent = 'Ingresá un ID de empresa o cliente para continuar.';
-    document.getElementById('gateErrorRow').classList.add('show');
-    return;
-  }
-  state.clientId = v;
-  document.getElementById('clientBadgeText').textContent = v;
-  document.getElementById('gateWrap').classList.add('hidden');
-  document.getElementById('appWrap').classList.add('show');
-  renderTable();
-  renderKpis();
-}
-document.getElementById('gateButton').addEventListener('click', confirmClient);
-document.getElementById('clientInput').addEventListener('keydown', function (e) {
-  if (e.key === 'Enter') confirmClient();
-});
-document.getElementById('clientInput').addEventListener('input', function () {
-  document.getElementById('gateErrorRow').classList.remove('show');
-});
-
-function changeClient() {
-  shouldListen = false;
-  clearTimeout(restartTimeout);
-  if (recognition) { try { recognition.stop(); } catch (e) {} }
-  stopAudioMeter();
-  listening = false;
-  updateMicUI();
-  state.items = [];
-  state.editingId = null;
-  document.getElementById('appWrap').classList.remove('show');
-  document.getElementById('gateWrap').classList.remove('hidden');
-  document.getElementById('clientInput').value = '';
-}
-document.getElementById('changeClientBtn').addEventListener('click', changeClient);
-
+ 
 /* Estado inicial de la grilla */
 renderTable();
 </script>
 </body>
 </html>
+
